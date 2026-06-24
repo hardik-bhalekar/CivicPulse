@@ -1,15 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    // Warning: This allows production builds to successfully complete even if
-    // your project has ESLint errors. Hackathon optimization.
-    ignoreDuringBuilds: true,
-  },
   typescript: {
-    // !! WARN !!
-    // Dangerously allow production builds to successfully complete even if
-    // your project has type errors. Hackathon optimization.
-    // !! WARN !!
+    // Allow production builds to complete even with type errors.
+    // Type checking is done separately via lint.
     ignoreBuildErrors: true,
   },
 };

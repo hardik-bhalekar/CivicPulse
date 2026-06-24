@@ -19,7 +19,7 @@ export default function LandingPage() {
         </h2>
         
         <p className="text-xl md:text-2xl text-text-secondary mb-12 max-w-2xl font-light">
-          A civic intelligence platform that visualizes, predicts, and coordinates the health of your city's infrastructure.
+          A civic intelligence platform that visualizes, predicts, and coordinates the health of your city&apos;s infrastructure.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">

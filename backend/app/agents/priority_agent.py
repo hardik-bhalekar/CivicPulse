@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from app.models.issue import Issue
+from app.models.issue import Issue, IssueStatus
 from app.agents.trust_agent import calculate_trust_multiplier
 
 def calculate_priority_score(db: Session, issue_id: str):
@@ -22,6 +22,6 @@ def calculate_priority_score(db: Session, issue_id: str):
     priority_score = ai_score * trust_multiplier
     
     issue.priority_score = min(round(priority_score, 2), 100.0)
-    issue.status = 'classified'
+    issue.status = IssueStatus.classified
     db.commit()
     return issue.priority_score

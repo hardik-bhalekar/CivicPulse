@@ -3,9 +3,27 @@ import { useEffect, useState } from 'react';
 import LiveMapWrapper from '@/components/maps/LiveMapWrapper';
 import CopilotContext from '@/components/shared/CopilotContext';
 
+interface SpatialIssue {
+  id: string;
+  latitude: number;
+  longitude: number;
+  category: string;
+  risk_level: string;
+  priority_score: number;
+  sla_risk: string;
+  department_id: string | null;
+  routing_reason: string;
+}
+
+interface DeptWorkload {
+  department_name: string;
+  open_issues: number;
+  workload_score: number;
+}
+
 export default function OfficerDashboard() {
-  const [issues, setIssues] = useState([]);
-  const [workloads, setWorkloads] = useState([]);
+  const [issues, setIssues] = useState<SpatialIssue[]>([]);
+  const [workloads, setWorkloads] = useState<DeptWorkload[]>([]);
 
   useEffect(() => {
     fetch('http://localhost:8000/api/v1/issues/spatial')
@@ -37,7 +55,7 @@ export default function OfficerDashboard() {
           <div className="absolute top-4 right-4 z-[400] bg-[#111827]/90 border border-[#374151] p-3 backdrop-blur-sm pointer-events-none shadow-lg">
             <h3 className="text-xs uppercase text-[#9CA3AF] mb-2 font-bold border-b border-[#374151] pb-1">Department Stress Load</h3>
             <div className="flex flex-col gap-2 text-xs">
-              {workloads.map((dept: any, i) => (
+              {workloads.map((dept, i) => (
                 <div key={i} className="flex justify-between gap-6 items-center">
                   <span className="text-[#E5E7EB] font-bold">{dept.department_name}</span>
                   <div className="text-right">
@@ -61,7 +79,7 @@ export default function OfficerDashboard() {
             </div>
             
             <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-              {issues.sort((a: any, b: any) => b.priority_score - a.priority_score).map((issue: any) => (
+              {[...issues].sort((a, b) => b.priority_score - a.priority_score).map((issue) => (
                 <div key={issue.id} className="border border-[#4F6D7A]/50 bg-[#4F6D7A]/10 p-3 relative hover:border-[#10B981] cursor-pointer transition-colors">
                   {issue.sla_risk === 'Breached' && (
                     <div className="absolute top-0 right-0 bg-[#A63D40] text-white text-[10px] px-2 py-0.5 font-bold uppercase shadow-sm">

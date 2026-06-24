@@ -26,7 +26,7 @@ export default function CopilotContext({ issueId }: { issueId: string }) {
       }]);
       setLoading(false);
       
-    } catch (e) {
+    } catch (_e) {
       setChat(prev => [...prev, { role: 'ai', text: 'Civic Assistant is currently offline.' }]);
       setLoading(false);
     }

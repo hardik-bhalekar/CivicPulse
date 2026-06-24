@@ -56,7 +56,7 @@ export default function LoginPage() {
         </form>
 
         <div className="mt-6 text-center text-sm text-text-secondary">
-          Don't have an account? <Link href="/register" className="text-accent hover:underline">Register here</Link>
+          Don&apos;t have an account? <Link href="/register" className="text-accent hover:underline">Register here</Link>
         </div>
       </div>
     </div>

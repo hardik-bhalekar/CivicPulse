@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
-from app.models.issue import Issue, RiskLevel
+from app.models.issue import Issue, IssueStatus, RiskLevel
 from app.models.department import Department
 
 ROUTING_MAP = {
@@ -37,7 +37,7 @@ def route_issue_to_department(db: Session, issue_id: str):
     else:
         issue.sla_deadline = now + timedelta(days=14)
         
-    issue.status = 'assigned'
+    issue.status = IssueStatus.assigned
     
     risk_level_str = issue.risk_level.name.capitalize() if issue.risk_level else "Unknown"
     ward_str = issue.ward or "Unknown"

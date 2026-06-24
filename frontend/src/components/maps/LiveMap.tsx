@@ -4,7 +4,18 @@ import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
+interface SpatialIssue {
+  id: string;
+  latitude: number;
+  longitude: number;
+  category: string;
+  risk_level: string;
+  priority_score: number;
+  sla_risk: string;
+}
+
 // Fix standard Leaflet issues in React
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 
 const createCustomIcon = (color: string) => {
@@ -21,7 +32,7 @@ const iconHigh = createCustomIcon('#C08457'); // Amber
 const iconMedium = createCustomIcon('#F59E0B'); // Yellow
 const iconLow = createCustomIcon('#10B981'); // Green
 
-export default function LiveMap({ issues = [] }: { issues: any[] }) {
+export default function LiveMap({ issues = [] }: { issues: SpatialIssue[] }) {
   return (
     <MapContainer center={[18.5204, 73.8567]} zoom={13} scrollWheelZoom={true} className="w-full h-full z-0 bg-[#0B111B]">
       <TileLayer

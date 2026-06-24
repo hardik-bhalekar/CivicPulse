@@ -2,27 +2,41 @@
 import { useEffect, useState } from 'react';
 import PredictionMapWrapper from '@/components/maps/PredictionMapWrapper';
 
+interface Forecast {
+  ward: string;
+  zone: string;
+  latitude: number;
+  longitude: number;
+  forecast_horizon: number;
+  issue_type: string;
+  risk_score: number;
+  department: string;
+  recommended_resources: number;
+  workload_projection: number;
+  drivers: string[];
+}
+
 export default function PredictionCenter() {
   const [horizon, setHorizon] = useState<7 | 30>(7);
-  const [forecasts, setForecasts] = useState<any[]>([]);
+  const [forecasts, setForecasts] = useState<Forecast[]>([]);
   const [cityHealth, setCityHealth] = useState<number>(100);
   const [wardHealth, setWardHealth] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    fetch(`http://localhost:8000/api/v1/predictions/forecast?horizon=${horizon}`)
+    const controller = new AbortController();
+    fetch(`http://localhost:8000/api/v1/predictions/forecast?horizon=${horizon}`, { signal: controller.signal })
       .then(res => res.json())
       .then(data => {
         setForecasts(data.forecasts || []);
         setCityHealth(data.city_health || 84);
         setWardHealth(data.ward_health || {});
-        setLoading(false);
       })
       .catch(err => {
-        console.error("Prediction API Error:", err);
-        setLoading(false);
+        if (err.name !== 'AbortError') {
+          console.error("Prediction API Error:", err);
+        }
       });
+    return () => controller.abort();
   }, [horizon]);
 
   return (

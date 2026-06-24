@@ -2,7 +2,20 @@
 import { MapContainer, TileLayer, Circle, Popup, Tooltip } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
-export default function PredictionMap({ forecasts = [] }: { forecasts: any[] }) {
+interface Forecast {
+  ward: string;
+  zone: string;
+  latitude: number;
+  longitude: number;
+  issue_type: string;
+  risk_score: number;
+  department: string;
+  recommended_resources: number;
+  workload_projection: number;
+  drivers: string[];
+}
+
+export default function PredictionMap({ forecasts = [] }: { forecasts: Forecast[] }) {
   return (
     <MapContainer center={[18.5204, 73.8567]} zoom={12} scrollWheelZoom={true} className="w-full h-full z-0 bg-[#0B111B]">
       <TileLayer

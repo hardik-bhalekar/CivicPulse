@@ -3,7 +3,7 @@ export default function CitizenDashboard() {
     <div className="min-h-screen bg-background p-6">
       <header className="mb-8 border-b border-secondary/20 pb-4">
         <h1 className="text-2xl font-semibold text-primary">Citizen Dashboard</h1>
-        <p className="text-text-secondary">Welcome back. View your neighborhood's health.</p>
+        <p className="text-text-secondary">Welcome back. View your neighborhood&apos;s health.</p>
       </header>
       
       <main className="grid grid-cols-1 md:grid-cols-3 gap-6">
