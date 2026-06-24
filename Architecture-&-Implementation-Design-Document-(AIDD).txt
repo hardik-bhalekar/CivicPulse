@@ -1,0 +1,919 @@
+
+# CivicPulse AI
+
+# Architecture & Implementation Design Document (AIDD)
+
+Version: 1.0
+
+---
+
+# 1. Technology Stack
+
+## Frontend
+
+* Next.js 15 (App Router)
+* TypeScript
+* TailwindCSS
+* ShadCN UI
+* React Query
+* Zustand
+* Leaflet Maps
+* Framer Motion
+
+---
+
+## Backend
+
+* FastAPI
+* Python 3.12
+* SQLAlchemy
+* Alembic
+* Pydantic
+* Celery
+* Redis
+
+---
+
+## Database
+
+* Supabase PostgreSQL
+
+---
+
+## Storage
+
+Supabase Storage
+
+Buckets:
+
+* issue-media
+* resolution-proofs
+* user-avatars
+
+---
+
+## AI Layer
+
+### Gemini 2.5 Pro
+
+Used for:
+
+* Reasoning
+* Issue Summaries
+* Citizen Copilot
+* Resolution Reports
+
+### Gemini Vision
+
+Used for:
+
+* Damage Detection
+* Severity Classification
+
+### Vertex Embeddings
+
+Used for:
+
+* Duplicate Detection
+* Semantic Similarity
+
+---
+
+# 2. System Architecture
+
+```text
+Next.js Frontend
+        |
+        v
+FastAPI API Gateway
+        |
+--------------------------------------------------
+|         |          |         |         |        |
+Vision   Spatial   Trust   Priority  Routing  Prediction
+Agent    Agent     Agent     Agent     Agent     Agent
+--------------------------------------------------
+        |
+        v
+Supabase PostgreSQL
+        |
+        v
+Supabase Storage
+```
+
+---
+
+# 3. Supabase Database Schema
+
+## ENUMS
+
+```sql
+CREATE TYPE user_role AS ENUM (
+'citizen',
+'officer',
+'admin'
+);
+
+CREATE TYPE issue_status AS ENUM (
+'created',
+'classified',
+'verified',
+'assigned',
+'in_progress',
+'resolved',
+'closed',
+'rejected',
+'duplicate',
+'escalated'
+);
+
+CREATE TYPE verification_vote AS ENUM (
+'valid',
+'invalid',
+'resolved'
+);
+
+CREATE TYPE risk_level AS ENUM (
+'low',
+'medium',
+'high',
+'critical'
+);
+```
+
+---
+
+# USERS
+
+```sql
+CREATE TABLE users (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+email TEXT UNIQUE NOT NULL,
+
+full_name TEXT NOT NULL,
+
+role user_role DEFAULT 'citizen',
+
+trust_score INTEGER DEFAULT 0,
+
+total_reports INTEGER DEFAULT 0,
+
+total_verifications INTEGER DEFAULT 0,
+
+avatar_url TEXT,
+
+created_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# ISSUES
+
+```sql
+CREATE TABLE issues (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+issue_code TEXT UNIQUE,
+
+title TEXT,
+
+description TEXT,
+
+category TEXT,
+
+severity INTEGER,
+
+priority_score NUMERIC,
+
+risk_level risk_level,
+
+latitude DOUBLE PRECISION,
+
+longitude DOUBLE PRECISION,
+
+ward TEXT,
+
+zone TEXT,
+
+district TEXT,
+
+status issue_status DEFAULT 'created',
+
+created_by UUID REFERENCES users(id),
+
+duplicate_of UUID REFERENCES issues(id),
+
+verification_count INTEGER DEFAULT 0,
+
+created_at TIMESTAMP DEFAULT NOW(),
+
+updated_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# ISSUE_MEDIA
+
+```sql
+CREATE TABLE issue_media (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+issue_id UUID REFERENCES issues(id),
+
+media_url TEXT,
+
+media_type TEXT,
+
+embedding VECTOR(768),
+
+created_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# VERIFICATIONS
+
+```sql
+CREATE TABLE verifications (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+issue_id UUID REFERENCES issues(id),
+
+citizen_id UUID REFERENCES users(id),
+
+vote verification_vote,
+
+created_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# DEPARTMENTS
+
+```sql
+CREATE TABLE departments (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+name TEXT,
+
+contact_email TEXT,
+
+sla_hours INTEGER
+
+);
+```
+
+---
+
+# ASSIGNMENTS
+
+```sql
+CREATE TABLE assignments (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+issue_id UUID REFERENCES issues(id),
+
+department_id UUID REFERENCES departments(id),
+
+assigned_officer UUID REFERENCES users(id),
+
+assigned_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# RESOLUTION_PROOFS
+
+```sql
+CREATE TABLE resolution_proofs (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+issue_id UUID REFERENCES issues(id),
+
+uploaded_by UUID REFERENCES users(id),
+
+proof_url TEXT,
+
+remarks TEXT,
+
+verification_score NUMERIC,
+
+created_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# PREDICTIONS
+
+```sql
+CREATE TABLE predictions (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+ward TEXT,
+
+issue_type TEXT,
+
+risk_score NUMERIC,
+
+prediction_date DATE,
+
+created_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# AUDIT_LOGS
+
+```sql
+CREATE TABLE audit_logs (
+
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+user_id UUID REFERENCES users(id),
+
+action TEXT,
+
+entity_type TEXT,
+
+entity_id UUID,
+
+metadata JSONB,
+
+created_at TIMESTAMP DEFAULT NOW()
+
+);
+```
+
+---
+
+# 4. Row Level Security
+
+Citizen
+
+```sql
+User can only access own reports.
+```
+
+Officer
+
+```sql
+Can access assigned issues.
+```
+
+Admin
+
+```sql
+Full access.
+```
+
+---
+
+# 5. FastAPI Folder Structure
+
+```text
+backend/
+
+├── app
+│
+├── api
+│   ├── auth.py
+│   ├── issues.py
+│   ├── verification.py
+│   ├── analytics.py
+│   ├── prediction.py
+│
+├── agents
+│   ├── vision_agent.py
+│   ├── spatial_agent.py
+│   ├── trust_agent.py
+│   ├── priority_agent.py
+│   ├── routing_agent.py
+│   ├── prediction_agent.py
+│   ├── resolution_agent.py
+│
+├── services
+│   ├── gemini_service.py
+│   ├── embedding_service.py
+│   ├── maps_service.py
+│   ├── storage_service.py
+│   ├── notification_service.py
+│
+├── models
+│   ├── user.py
+│   ├── issue.py
+│   ├── verification.py
+│   ├── assignment.py
+│
+├── schemas
+│   ├── issue.py
+│   ├── auth.py
+│   ├── analytics.py
+│
+├── workers
+│   ├── celery.py
+│   ├── prediction_jobs.py
+│   ├── duplicate_jobs.py
+│
+├── db
+│   ├── session.py
+│   ├── base.py
+│
+├── core
+│   ├── config.py
+│   ├── security.py
+│
+├── main.py
+│
+└── requirements.txt
+```
+
+---
+
+# 6. Next.js Folder Structure
+
+```text
+frontend/
+
+src/
+
+├── app
+│
+├── (public)
+│   ├── page.tsx
+│   ├── about
+│
+├── citizen
+│   ├── dashboard
+│   ├── report
+│   ├── issues
+│   ├── profile
+│
+├── officer
+│   ├── dashboard
+│   ├── assigned
+│
+├── admin
+│   ├── dashboard
+│   ├── analytics
+│   ├── predictions
+│
+├── components
+│   ├── maps
+│   ├── charts
+│   ├── issue
+│   ├── dashboard
+│   ├── shared
+│
+├── lib
+│   ├── api.ts
+│   ├── auth.ts
+│
+├── hooks
+│
+├── store
+│
+├── types
+│
+├── services
+│
+└── middleware.ts
+```
+
+---
+
+# 7. Agent Design
+
+## Vision Agent
+
+Input
+
+```json
+{
+  "image":"issue.jpg"
+}
+```
+
+Output
+
+```json
+{
+  "category":"Road Damage",
+  "severity":8,
+  "risk":"High",
+  "confidence":0.94
+}
+```
+
+Model
+
+```text
+Gemini Vision
+```
+
+---
+
+## Spatial Agent
+
+Input
+
+```json
+{
+ "lat":18.457,
+ "lng":73.856
+}
+```
+
+Output
+
+```json
+{
+ "ward":"17",
+ "zone":"West Pune",
+ "district":"Pune"
+}
+```
+
+Uses:
+
+* Google Maps API
+* Reverse Geocoding
+
+---
+
+## Duplicate Detection Agent
+
+Formula from SRS: 
+
+```text
+score =
+(image_similarity * 0.5)
++
+(location_similarity * 0.3)
++
+(text_similarity * 0.2)
+```
+
+Threshold
+
+```text
+0.85
+```
+
+If exceeded:
+
+```text
+Merge Issue
+```
+
+---
+
+## Trust Agent
+
+```python
+trust_score = (
+verified_reports * 5
++ successful_verifications * 2
++ helpful_resolutions * 3
+- false_reports * 10
+)
+```
+
+---
+
+## Priority Agent
+
+```python
+priority = (
+severity * 0.40
++ population * 0.20
++ verification_count * 0.15
++ trust_score * 0.10
++ risk_score * 0.15
+)
+```
+
+---
+
+## Routing Agent
+
+```python
+{
+ "Road Damage":"Road Department",
+ "Water Leakage":"Water Department",
+ "Streetlight Failure":"Electrical Department",
+ "Waste Management":"Sanitation Department"
+}
+```
+
+---
+
+# 8. Gemini Prompt Library
+
+## Issue Classification Prompt
+
+```text
+You are a civic infrastructure inspection AI.
+
+Analyze the uploaded image.
+
+Return ONLY JSON.
+
+{
+  "category":"",
+  "severity":1-10,
+  "risk_level":"",
+  "confidence":0-1,
+  "reasoning":""
+}
+
+Categories:
+Road Damage
+Water Leakage
+Streetlight Failure
+Waste Management
+Public Safety
+Infrastructure Damage
+```
+
+---
+
+## Resolution Verification Prompt
+
+```text
+Compare the BEFORE and AFTER images.
+
+Determine if the civic issue has genuinely been resolved.
+
+Return JSON:
+
+{
+ "resolved":true,
+ "confidence":0.95,
+ "explanation":""
+}
+```
+
+---
+
+## Issue Summary Prompt
+
+```text
+Generate a concise municipal report.
+
+Include:
+- Problem
+- Severity
+- Citizens Impacted
+- Recommended Action
+
+Maximum 150 words.
+```
+
+---
+
+## Citizen Copilot Prompt
+
+```text
+You are CivicPulse Assistant.
+
+Help citizens:
+- Report issues
+- Understand issue status
+- Find nearby issues
+- Explain civic procedures
+
+Always provide concise answers.
+```
+
+---
+
+# 9. API Endpoints
+
+## Auth
+
+```text
+POST /auth/register
+POST /auth/login
+POST /auth/google
+GET  /auth/me
+```
+
+---
+
+## Issues
+
+```text
+POST /issues
+GET /issues/{id}
+GET /issues/nearby
+GET /issues
+PATCH /issues/{id}
+```
+
+---
+
+## Verification
+
+```text
+POST /issues/{id}/verify
+```
+
+---
+
+## Resolution
+
+```text
+POST /issues/{id}/resolve
+POST /issues/{id}/close
+```
+
+---
+
+## Analytics
+
+```text
+GET /analytics/heatmap
+GET /analytics/departments
+GET /analytics/wards
+```
+
+---
+
+## Prediction
+
+```text
+GET /predictions
+POST /predictions/run
+```
+
+---
+
+# 10. Sprint-by-Sprint Implementation Plan
+
+## Sprint 1 (Week 1)
+
+Foundation
+
+* Next.js setup
+* FastAPI setup
+* Supabase setup
+* Authentication
+* RBAC
+* Database schema
+
+Deliverable:
+
+```text
+Login + User Management
+```
+
+---
+
+## Sprint 2 (Week 2)
+
+Issue Reporting
+
+* Media upload
+* GPS capture
+* Report issue page
+* Issue storage
+
+Deliverable:
+
+```text
+End-to-end issue submission
+```
+
+---
+
+## Sprint 3 (Week 3)
+
+Vision + Spatial Agents
+
+* Gemini Vision integration
+* Severity scoring
+* Ward mapping
+
+Deliverable:
+
+```text
+AI Classification Pipeline
+```
+
+---
+
+## Sprint 4 (Week 4)
+
+Deduplication + Trust
+
+* Embeddings
+* Similarity search
+* Trust engine
+
+Deliverable:
+
+```text
+Duplicate Merging System
+```
+
+---
+
+## Sprint 5 (Week 5)
+
+Priority + Routing
+
+* Priority engine
+* Department assignment
+* Officer dashboard
+
+Deliverable:
+
+```text
+Automated Issue Routing
+```
+
+---
+
+## Sprint 6 (Week 6)
+
+Verification + Resolution
+
+* Community verification
+* Resolution uploads
+* Before/after AI validation
+
+Deliverable:
+
+```text
+Complete Issue Lifecycle
+```
+
+---
+
+## Sprint 7 (Week 7)
+
+Analytics
+
+* Heatmaps
+* Department KPIs
+* SLA dashboards
+
+Deliverable:
+
+```text
+Admin Intelligence Dashboard
+```
+
+---
+
+## Sprint 8 (Week 8)
+
+Prediction Engine
+
+* Historical data pipeline
+* Risk scoring
+* Predictive heatmaps
+
+Deliverable:
+
+```text
+Predictive Civic Intelligence
+```
+
+---
+
+# Hackathon MVP Scope (What Must Be Finished)
+
+1. Authentication
+2. Issue Reporting
+3. Gemini Vision Classification
+4. Duplicate Detection
+5. Priority Engine
+6. Routing Engine
+7. Officer Dashboard
+8. Resolution Workflow
+9. Analytics Dashboard
+10. Prediction Heatmap (demo-grade)
+
