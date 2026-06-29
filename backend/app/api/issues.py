@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
-from typing import List
+from typing import List, Dict, Any
 import uuid
 
 from app.db.session import get_db
@@ -11,8 +11,19 @@ from app.api.deps import get_current_user
 from app.models.user import User
 from app.agents.spatial_agent import get_spatial_data
 from app.workers.tasks import process_issue_pipeline
+from app.agents.vision_agent import analyze_issue_media
 
 router = APIRouter()
+
+class AnalyzeRequest(BaseModel):
+    media_url: str
+    description: str
+
+@router.post("/analyze")
+async def analyze_media(req: AnalyzeRequest):
+    """Sync endpoint to run Vision Agent for frontend display."""
+    result = await analyze_issue_media(req.media_url, req.description)
+    return result
 
 @router.get("/spatial")
 def get_spatial_issues(db: Session = Depends(get_db)):

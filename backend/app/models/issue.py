@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Float, DateTime, Enum, ForeignKey, Numeric
+from sqlalchemy import Column, String, Integer, Float, DateTime, Enum, ForeignKey, Numeric, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 import enum
@@ -63,8 +63,17 @@ class Issue(Base):
     resolution_reasoning = Column(String, nullable=True)
     
     duplicate_of = Column(UUID(as_uuid=True), ForeignKey('issues.id'), nullable=True)
+    report_count = Column(Integer, default=1)
     
-    verification_count = Column(Integer, default=0)
+    verified_by_count = Column(Integer, default=0)
+    rejected_by_count = Column(Integer, default=0)
+    
+    estimated_repair_cost = Column(Numeric, nullable=True)
+    recommended_department = Column(String, nullable=True)
+    sla_hours = Column(Integer, nullable=True)
+    
+    priority_breakdown = Column(JSON, nullable=True)
+    
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 

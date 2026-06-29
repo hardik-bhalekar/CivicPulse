@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+"use client";
+
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import CommandPalette from "@/components/shared/CommandPalette";
 
-const inter = Inter({ subsets: ["latin"] });
+import { WorkspaceProvider } from "@/core/controllers/WorkspaceController";
+import { DemoProvider } from "@/core/demo/DemoProvider";
 
-export const metadata: Metadata = {
-  title: "CivicPulse - The Living City",
-  description: "AI-powered Civic Intelligence Platform",
-};
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono" });
 
 export default function RootLayout({
   children,
@@ -16,7 +17,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="antialiased">
-      <body className={inter.className}>{children}</body>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans`}>
+        <DemoProvider>
+          <WorkspaceProvider initialLayers={['issues']}>
+            {children}
+            <CommandPalette />
+          </WorkspaceProvider>
+        </DemoProvider>
+      </body>
     </html>
   );
 }

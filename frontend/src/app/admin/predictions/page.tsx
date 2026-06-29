@@ -1,144 +1,107 @@
 "use client";
-import { useEffect, useState } from 'react';
-import PredictionMapWrapper from '@/components/maps/PredictionMapWrapper';
 
-interface Forecast {
-  ward: string;
-  zone: string;
-  latitude: number;
-  longitude: number;
-  forecast_horizon: number;
-  issue_type: string;
-  risk_score: number;
-  department: string;
-  recommended_resources: number;
-  workload_projection: number;
-  drivers: string[];
-}
+import dynamic from 'next/dynamic';
+import FloatingSidebar from '@/components/shared/FloatingSidebar';
+import FloatingControls from '@/components/shared/FloatingControls';
+import { Home, Map, Target, Play, Pause, Settings2 } from 'lucide-react';
+import { useState } from 'react';
+
+const PredictionMapWrapper = dynamic(() => import('@/components/maps/PredictionMapWrapper'), {
+  ssr: false,
+  loading: () => <div className="h-full w-full bg-[#0B111B] text-[#9CA3AF] flex items-center justify-center font-mono text-xs uppercase tracking-widest">Initializing Prediction Engine...</div>,
+});
 
 export default function PredictionCenter() {
-  const [horizon, setHorizon] = useState<7 | 30>(7);
-  const [forecasts, setForecasts] = useState<Forecast[]>([]);
-  const [cityHealth, setCityHealth] = useState<number>(100);
-  const [wardHealth, setWardHealth] = useState<Record<string, number>>({});
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`http://localhost:8000/api/v1/predictions/forecast?horizon=${horizon}`, { signal: controller.signal })
-      .then(res => res.json())
-      .then(data => {
-        setForecasts(data.forecasts || []);
-        setCityHealth(data.city_health || 84);
-        setWardHealth(data.ward_health || {});
-      })
-      .catch(err => {
-        if (err.name !== 'AbortError') {
-          console.error("Prediction API Error:", err);
-        }
-      });
-    return () => controller.abort();
-  }, [horizon]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [timeStep, setTimeStep] = useState(0);
 
   return (
-    <div className="h-screen w-full bg-[#0B111B] flex flex-col overflow-hidden font-mono text-[#E5E7EB]">
-      {/* Absolute Map Layer (100% viewport) */}
-      <div className="absolute inset-0 z-0">
-        <PredictionMapWrapper forecasts={forecasts} />
-      </div>
-
-      {/* Floating Header */}
-      <header className="relative z-10 p-6 pointer-events-none">
-        <div className="flex justify-between items-start">
-          <div className="bg-[#111827]/90 border border-[#374151] p-4 backdrop-blur-md pointer-events-auto shadow-lg">
-            <h1 className="text-2xl font-bold tracking-widest uppercase text-[#9CA3AF] mb-1">Urban Intelligence</h1>
-            <p className="text-[#10B981] text-xs font-bold animate-pulse">PREDICTIVE ENGINES ONLINE</p>
-          </div>
-          
-          <div className="flex bg-[#111827]/90 border border-[#374151] backdrop-blur-md pointer-events-auto shadow-lg">
-            <button 
-              onClick={() => setHorizon(7)}
-              className={`px-6 py-3 text-xs font-bold tracking-wider uppercase transition-colors ${horizon === 7 ? 'bg-[#374151] text-white border-b-2 border-[#10B981]' : 'text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]'}`}
-            >
-              7-Day Operational
-            </button>
-            <button 
-              onClick={() => setHorizon(30)}
-              className={`px-6 py-3 text-xs font-bold tracking-wider uppercase transition-colors ${horizon === 30 ? 'bg-[#374151] text-white border-b-2 border-[#C08457]' : 'text-[#9CA3AF] hover:text-white hover:bg-[#1F2937]'}`}
-            >
-              30-Day Strategic
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Geographic Intelligence Health Overlay */}
-      <div className="absolute top-28 left-6 z-10 pointer-events-none">
-        <div className="w-[280px] bg-[#111827]/90 border border-[#374151] p-4 backdrop-blur-md shadow-2xl pointer-events-auto">
-          <h2 className="text-[10px] text-[#9CA3AF] font-bold uppercase tracking-widest mb-2 border-b border-[#374151] pb-1">Pune Infrastructure Network</h2>
-          <div className="flex items-end justify-between mb-4">
-            <div>
-              <span className="text-[10px] text-[#D1D5DB] uppercase block mb-1">City Health Index</span>
-              <span className={`text-4xl font-bold tracking-tighter ${cityHealth < 70 ? 'text-[#A63D40]' : cityHealth < 85 ? 'text-[#F59E0B]' : 'text-[#10B981]'}`}>{cityHealth}</span>
-            </div>
-            <span className={`text-[10px] mb-2 uppercase font-bold ${cityHealth < 80 ? 'text-[#A63D40] animate-pulse' : 'text-[#9CA3AF]'}`}>
-              {cityHealth < 80 ? 'Trending Down ↓' : 'Stable -'}
-            </span>
-          </div>
-          
-          <div className="space-y-2">
-            {Object.entries(wardHealth).map(([ward, health]) => (
-              <div key={ward} className="flex justify-between items-center text-xs border-t border-[#374151]/50 pt-2">
-                <span className="text-[#E5E7EB] font-bold uppercase">{ward}</span>
-                <span className={`font-mono ${health < 50 ? 'text-[#A63D40]' : health < 75 ? 'text-[#C08457]' : 'text-[#10B981]'}`}>{health}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Floating Geography Overlay Panels */}
-      <div className="relative z-10 flex-1 p-6 pointer-events-none flex items-end">
-        <div className="w-[400px] flex flex-col gap-4 max-h-[80vh] overflow-y-auto pointer-events-auto no-scrollbar pb-6">
-          {forecasts.map((forecast, idx) => (
-            <div key={idx} className="bg-[#111827]/95 border border-[#374151] backdrop-blur-lg shadow-2xl">
-              <div className="p-3 border-b border-[#374151] bg-[#1F2937]/50 flex justify-between items-center">
-                <h2 className="text-lg font-bold uppercase text-[#E5E7EB]">{forecast.ward}</h2>
-                <span className={`px-2 py-1 text-[10px] font-bold text-white shadow-sm ${forecast.risk_score >= 0.8 ? 'bg-[#A63D40]' : 'bg-[#C08457]'}`}>
-                  {(forecast.risk_score * 100).toFixed(0)}% RISK
-                </span>
-              </div>
-              
-              <div className="p-4 flex flex-col gap-3">
-                <div className="flex justify-between items-end border-b border-[#374151] pb-2">
-                  <div className="flex flex-col">
-                    <span className="text-[10px] text-[#9CA3AF] uppercase mb-1">Predicted Failure</span>
-                    <span className="text-sm font-bold text-[#A63D40] uppercase">{forecast.issue_type}</span>
-                  </div>
-                  <div className="text-right flex flex-col">
-                    <span className="text-[10px] text-[#9CA3AF] uppercase mb-1">Impacted Dept</span>
-                    <span className="text-xs font-bold text-[#E5E7EB]">{forecast.department}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-[10px] text-[#9CA3AF] uppercase mb-2">Primary Drivers</h3>
-                  <ul className="text-xs text-[#D1D5DB] space-y-1 pl-3 border-l-2 border-[#4F6D7A]">
-                    {forecast.drivers.map((driver: string, i: number) => (
-                      <li key={i}>{driver}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-2 bg-[#FEF3C7]/10 border border-[#F59E0B]/50 p-3">
-                  <span className="text-[10px] text-[#F59E0B] uppercase block mb-1 font-bold">Resource Recommendation</span>
-                  <span className="text-sm text-[#E5E7EB]">Pre-deploy <strong className="text-white">+{forecast.recommended_resources} Crews</strong> to {forecast.zone}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="flex h-screen w-full bg-[#0B111B] text-[#E5E7EB] font-mono overflow-hidden">
       
+      {/* MAP LAYER (90% - Effectively 100% visually with floating panels) */}
+      <div className="relative flex-1 w-full">
+        <PredictionMapWrapper />
+        
+        <FloatingSidebar
+          items={[
+            { icon: Home, label: "Home", href: "/" },
+            { icon: Map, label: "City Intelligence", href: "/admin/dashboard" },
+            { icon: Target, label: "Simulations", href: "/admin/predictions" },
+          ]}
+        />
+
+        <FloatingControls
+          title="Prediction Center"
+          subtitle="Live Simulation"
+          onToggleLayer={() => console.log('Layers')}
+          onToggleTime={() => console.log('Timeline')}
+        />
+
+        {/* FLOATING CONTROLS (10% Space/Attention) */}
+        
+        {/* Playback & Timeline Control (Bottom Center) */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[1000] w-[600px] bg-[#0D1321]/90 border border-[#374151] p-4 backdrop-blur-md shadow-2xl flex flex-col gap-4">
+          <div className="flex justify-between items-end">
+             <div>
+                <p className="text-[10px] uppercase font-bold tracking-widest text-[#9CA3AF]">Simulation Time (T+{timeStep}h)</p>
+                <p className="text-xs text-[#E5E7EB] mt-1 font-bold">Rainfall & Infrastructure Stress Model</p>
+             </div>
+             <p className="text-[10px] text-[#10B981] font-bold uppercase tracking-widest bg-[#10B981]/10 px-2 py-1 border border-[#10B981]/30">
+               Confidence: 87%
+             </p>
+          </div>
+
+          <div className="flex items-center gap-4">
+             <button 
+                onClick={() => setIsPlaying(!isPlaying)}
+                className="w-10 h-10 bg-[#1F2937] hover:bg-[#374151] border border-[#4B5563] rounded flex items-center justify-center text-white transition-colors flex-shrink-0"
+             >
+                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-1" />}
+             </button>
+             
+             {/* Slider */}
+             <div className="flex-1 relative">
+                <div className="h-1 bg-[#1F2937] w-full rounded-full">
+                   <div className="absolute h-1 bg-[#3B82F6] rounded-full transition-all duration-300" style={{ width: `${(timeStep / 48) * 100}%` }}></div>
+                </div>
+                {/* Custom range input overlay */}
+                <input 
+                  type="range" 
+                  min="0" 
+                  max="48" 
+                  value={timeStep}
+                  onChange={(e) => setTimeStep(Number(e.target.value))}
+                  className="absolute inset-0 w-full opacity-0 cursor-pointer"
+                />
+                
+                {/* Labels */}
+                <div className="flex justify-between mt-2 text-[9px] text-[#6B7280] uppercase font-bold tracking-widest">
+                   <span>Now</span>
+                   <span>+12h</span>
+                   <span>+24h</span>
+                   <span>+36h</span>
+                   <span>+48h</span>
+                </div>
+             </div>
+          </div>
+        </div>
+
+        {/* Prediction Parameter Overlay (Right Side) */}
+        <div className="absolute top-24 right-6 z-[1000] w-48 flex flex-col gap-2">
+           <button className="bg-[#0D1321]/90 border border-[#374151] hover:border-[#3B82F6] p-3 text-left transition-colors backdrop-blur-md shadow-xl">
+             <p className="text-[9px] uppercase font-bold tracking-widest text-[#9CA3AF] mb-1">Overlay</p>
+             <p className="text-xs text-[#E5E7EB] font-bold">Rainfall (Heavy)</p>
+           </button>
+           <button className="bg-[#0D1321]/90 border border-[#374151] hover:border-[#EF4444] p-3 text-left transition-colors backdrop-blur-md shadow-xl">
+             <p className="text-[9px] uppercase font-bold tracking-widest text-[#9CA3AF] mb-1">Vulnerability</p>
+             <p className="text-xs text-[#E5E7EB] font-bold">Low Elevation</p>
+           </button>
+           <button className="bg-[#0D1321]/90 border border-[#374151] hover:text-white p-3 flex items-center justify-center gap-2 text-[10px] text-[#9CA3AF] uppercase font-bold tracking-widest transition-colors backdrop-blur-md shadow-xl mt-2">
+             <Settings2 className="w-3 h-3" /> Adjust Parameters
+           </button>
+        </div>
+
+      </div>
     </div>
   );
 }

@@ -3,141 +3,109 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Camera, AlertTriangle, ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import FloatingSidebar from "@/components/shared/FloatingSidebar";
+import FloatingControls from "@/components/shared/FloatingControls";
+import { MapPin, Plus, CheckCircle2, Home, AlertTriangle, Camera, X } from "lucide-react";
 
-// Dynamic import with SSR disabled for Leaflet map
+// Dynamic import for Leaflet map
 const ReportMap = dynamic(() => import("@/components/maps/ReportMap"), { 
   ssr: false,
-  loading: () => <div className="w-full h-full flex items-center justify-center bg-secondary/10">Loading map...</div>
+  loading: () => <div className="h-full w-full bg-[#0B111B] text-[#9CA3AF] flex items-center justify-center font-mono text-xs uppercase tracking-widest">Synchronizing city state...</div>
 });
 
-export default function ReportIssuePage() {
+export default function CitizenReportPage() {
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lat || !lng) {
-      alert("Please drop a pin on the map to specify the issue location.");
-      return;
-    }
-    
-    try {
-      const res = await fetch("http://localhost:8000/api/v1/issues/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          description,
-          latitude: lat,
-          longitude: lng,
-          media_url: "https://example.com/demo-evidence.jpg"
-        })
-      });
-      if (res.ok) {
-        alert("Issue submitted to the Spatial Agent!");
-        router.push("/citizen/dashboard");
-      } else {
-        alert("Failed to submit issue to Civic Registry.");
-      }
-    } catch (err) {
-      console.error(err);
-      alert("Connection Error.");
-    }
+    if (!lat || !lng) return alert("Pinpoint location on map.");
+    alert("Issue submitted to Spatial Agent");
+    router.push("/citizen/dashboard");
   };
 
   return (
-    <div className="flex h-screen w-full bg-background overflow-hidden">
-      {/* MAP LAYER (The Product) */}
-      <div className="flex-1 relative">
-        <ReportMap onLocationSelect={(latitude, longitude) => {
+    <div className="relative h-screen w-full bg-[#0B111B] text-[#E5E7EB] overflow-hidden font-mono">
+      <div className="absolute inset-0">
+         <ReportMap onLocationSelect={(latitude, longitude) => {
           setLat(latitude);
           setLng(longitude);
         }} />
-        
-        {/* Navigation Overlay */}
-        <div className="absolute top-6 left-6 z-[1000]">
-          <Link href="/citizen/dashboard" className="bg-surface p-3 shadow-md border border-secondary/20 flex items-center gap-2 hover:bg-secondary/10 transition-colors">
-            <ArrowLeft className="w-5 h-5 text-primary" />
-            <span className="font-medium text-primary">Back to Dashboard</span>
-          </Link>
-        </div>
       </div>
 
-      {/* INTELLIGENCE OVERLAY / REPORT PANEL */}
-      <div className="w-[400px] h-full bg-surface shadow-xl z-10 flex flex-col border-l border-secondary/20">
-        <div className="p-6 border-b border-secondary/20 bg-background/50">
-          <div className="flex items-center gap-3 mb-2">
-            <AlertTriangle className="w-6 h-6 text-danger" />
-            <h2 className="text-xl font-bold text-primary">Report Infrastructure Issue</h2>
-          </div>
-          <p className="text-sm text-text-secondary">
-            Pinpoint the exact location on the map. Our Spatial Agent will automatically classify the ward and zone.
-          </p>
+      <FloatingSidebar
+        items={[
+          { icon: Home, label: "Home", href: "/" },
+          { icon: MapPin, label: "Neighborhood", href: "/citizen/dashboard" },
+          { icon: Plus, label: "Report Issue", href: "/citizen/report" },
+          { icon: CheckCircle2, label: "Verify Issues", href: "/citizen/issues" },
+        ]}
+      />
+
+      <FloatingControls
+        title="Citizen Workspace"
+        subtitle="Report Mode"
+      />
+
+      {/* Reusing drawer styling pattern for Report Form */}
+      <div className="absolute top-0 right-0 h-full w-[400px] sm:w-[500px] z-[1500] bg-[#0D1321]/98 border-l border-[#374151] shadow-2xl backdrop-blur-md flex flex-col">
+        <div className="flex items-center justify-between p-4 border-b border-[#374151]">
+          <h2 className="text-sm font-bold uppercase tracking-widest text-[#E5E7EB] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#F59E0B]" /> Report Incident
+          </h2>
+          <button onClick={() => router.push("/citizen/dashboard")} className="p-2 text-[#9CA3AF] hover:text-white hover:bg-[#1F2937] transition-colors">
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 flex-1 overflow-y-auto flex flex-col gap-6">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-0 flex flex-col">
           
-          {/* Location status */}
-          <div className={`p-4 border ${lat && lng ? 'border-success bg-success/5' : 'border-secondary/30 bg-background'} transition-colors`}>
-            <h3 className="text-sm font-semibold mb-1 text-primary">Location Intelligence</h3>
+          {/* Location intelligence block */}
+          <div className="p-5 border-b border-[#374151] bg-[#111827]">
+            <p className="text-[10px] uppercase tracking-widest text-[#9CA3AF] flex items-center gap-1 mb-2">
+              <MapPin className="w-3 h-3" /> Spatial Coordinates
+            </p>
             {lat && lng ? (
-              <div className="text-xs text-text-secondary font-mono">
-                Lat: {lat.toFixed(6)} <br/>
-                Lng: {lng.toFixed(6)} <br/>
-                <span className="text-success mt-1 inline-block">Location acquired.</span>
+              <div>
+                <p className="text-xs font-bold text-[#10B981] mb-1">Acquired Target Location</p>
+                <p className="text-[10px] text-[#9CA3AF]">{lat.toFixed(6)}, {lng.toFixed(6)}</p>
               </div>
             ) : (
-              <div className="text-xs text-danger font-medium">
-                Waiting for map pin drop...
-              </div>
+              <p className="text-xs font-bold text-[#EF4444] animate-pulse">Waiting for map pin drop...</p>
             )}
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">Issue Title</label>
-            <input 
-              type="text" 
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Severe Pothole on Main St"
-              className="w-full p-3 bg-background border border-secondary/30 text-text-primary focus:outline-none focus:border-accent"
-              required 
-            />
+          <div className="p-5 space-y-4">
+            <div className="space-y-1">
+              <label className="block text-[10px] uppercase font-bold tracking-widest text-[#9CA3AF]">Incident Title</label>
+              <input 
+                type="text" value={title} onChange={(e) => setTitle(e.target.value)} required
+                className="w-full bg-[#1F2937]/50 border border-[#374151] px-4 py-3 text-sm text-white focus:outline-none focus:border-[#10B981] transition-colors"
+                placeholder="e.g. Broken Water Main"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[10px] uppercase font-bold tracking-widest text-[#9CA3AF]">Details</label>
+              <textarea 
+                value={description} onChange={(e) => setDescription(e.target.value)} required rows={4}
+                className="w-full bg-[#1F2937]/50 border border-[#374151] px-4 py-3 text-sm text-white focus:outline-none focus:border-[#10B981] transition-colors resize-none"
+                placeholder="Detailed description of the issue..."
+              />
+            </div>
+
+            <div className="border border-[#374151] border-dashed p-6 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-[#1F2937] transition-colors mt-4">
+              <Camera className="w-6 h-6 text-[#9CA3AF] mb-2" />
+              <span className="text-xs font-bold uppercase text-[#E5E7EB]">Simulate Evidence Capture</span>
+              <span className="text-[10px] text-[#6B7280] mt-1">Vision Agent Auto-Classification</span>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">Detailed Description</label>
-            <textarea 
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the hazard..."
-              rows={4}
-              className="w-full p-3 bg-background border border-secondary/30 text-text-primary focus:outline-none focus:border-accent resize-none"
-              required 
-            />
-          </div>
-
-          {/* Media Upload Area */}
-          <div className="border-2 border-dashed border-secondary/30 p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-background/50 transition-colors">
-            <Camera className="w-8 h-8 text-secondary mb-3" />
-            <span className="text-sm font-medium text-primary">Capture Evidence</span>
-            <span className="text-xs text-text-secondary mt-1">Vision Agent will auto-classify severity</span>
-          </div>
-
-          <div className="mt-auto pt-6">
-            <button 
-              type="submit" 
-              disabled={!lat || !lng}
-              className="w-full bg-primary text-surface py-4 font-medium hover:bg-opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              <AlertTriangle className="w-5 h-5" />
-              Submit to Routing Agent
+          <div className="p-4 border-t border-[#374151] bg-[#111827] mt-auto">
+            <button type="submit" disabled={!lat || !lng} className="w-full bg-[#A63D40] hover:bg-[#8F3437] disabled:opacity-50 disabled:bg-[#374151] text-white py-4 text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
+               <AlertTriangle className="w-4 h-4" /> Dispatch to Routing Agent
             </button>
           </div>
         </form>

@@ -1,90 +1,90 @@
-export default function CommunityReview() {
-  return (
-    <div className="min-h-screen bg-[#F3F4F6] text-[#111827]">
-      <header className="bg-white border-b border-[#E5E7EB] p-6 shadow-sm">
-        <div>
-          <h1 className="text-2xl font-serif font-bold text-[#1F2937]">Civic Registry: Community Review</h1>
-          <p className="text-[#6B7280] text-sm font-sans mt-1">Peer verification of infrastructural anomalies.</p>
-        </div>
-      </header>
-      
-      <main className="max-w-4xl mx-auto p-6 mt-4">
-        
-        {/* Issue Card */}
-        <div className="bg-white border border-[#D1D5DB] shadow-sm mb-6">
-          <div className="p-5 border-b border-[#E5E7EB] bg-[#F9FAFB] flex justify-between items-center">
-            <div>
-              <h2 className="text-lg font-bold font-serif text-[#1F2937]">Water/Sanitation Breach [Ward 14]</h2>
-              <p className="text-xs text-[#6B7280] font-mono mt-1">REPORTED: Oct 12, 10:42 AM | ID: B7X9C1</p>
-            </div>
-            <div className="bg-[#FEF3C7] text-[#92400E] px-3 py-1 text-xs font-bold border border-[#F59E0B]">
-              PENDING VERIFICATION
-            </div>
-          </div>
-          
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {/* Evidence & AI Assessment */}
-            <div>
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#4B5563] mb-3 border-b pb-1">Primary Evidence</h3>
-              <div className="bg-[#E5E7EB] h-48 w-full flex items-center justify-center text-[#9CA3AF] mb-4">
-                [Citizen Captured Image]
-              </div>
-              
-              <div className="bg-[#F3F4F6] border border-[#D1D5DB] p-4 text-sm font-sans">
-                <h4 className="font-bold flex items-center gap-2 mb-2 text-[#374151]">
-                  <span className="w-2 h-2 bg-[#10B981] rounded-full"></span>
-                  AI Assessment
-                </h4>
-                <p className="mb-1"><strong>Category:</strong> Water Leakage</p>
-                <p className="mb-1"><strong>Confidence:</strong> 0.94</p>
-                <p className="text-[#4B5563] mt-2">
-                  <span className="font-semibold text-[#374151]">Reasoning:</span> Active water leakage detected under pressure. Pooling water indicates potential sinkhole formation.
-                </p>
-              </div>
-            </div>
-            
-            {/* Community Verification Panel */}
-            <div className="flex flex-col">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#4B5563] mb-3 border-b pb-1">Civic Accountability</h3>
-              
-              <div className="flex-1">
-                <div className="mb-4">
-                  <div className="flex justify-between items-end mb-1">
-                    <span className="text-sm font-bold text-[#374151]">Verification Progress</span>
-                    <span className="text-xs font-mono">1.5 / 1.0</span>
-                  </div>
-                  <div className="w-full bg-[#E5E7EB] h-2">
-                    <div className="bg-[#10B981] h-2 w-full"></div>
-                  </div>
-                  <p className="text-xs text-[#6B7280] mt-2">Dynamic threshold met based on high AI confidence.</p>
-                </div>
-                
-                <div className="mb-6">
-                  <h4 className="text-xs font-bold text-[#4B5563] mb-2 uppercase">Trust Contributors</h4>
-                  <ul className="text-sm border-l-2 border-[#D1D5DB] pl-3 space-y-2">
-                    <li className="text-[#374151]"><span className="text-[#4B5563] mr-2">10:45 AM</span> <strong>Trusted Reporter</strong> verified issue (+1.5)</li>
-                  </ul>
-                </div>
-              </div>
-              
-              <div className="mt-auto pt-4 border-t border-[#E5E7EB]">
-                <p className="text-xs text-[#6B7280] mb-3 italic">As a Civic Champion, your vote carries a weight of 3.0 points.</p>
-                <div className="flex gap-3">
-                  <button className="flex-1 bg-[#10B981] hover:bg-[#059669] text-white py-2 px-4 font-bold transition-colors">
-                    Verify Issue
-                  </button>
-                  <button className="flex-1 bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] text-[#374151] py-2 px-4 font-bold transition-colors">
-                    Flag as False
-                  </button>
-                </div>
-              </div>
+"use client";
 
+import dynamic from "next/dynamic";
+import FloatingSidebar from "@/components/shared/FloatingSidebar";
+import FloatingControls from "@/components/shared/FloatingControls";
+import IssueDrawer from "@/components/shared/IssueDrawer";
+import { MapPin, Plus, CheckCircle2, Home, ShieldCheck, Flag, MessageSquare } from "lucide-react";
+import { useRouter } from "next/navigation";
+
+const LiveMapWrapper = dynamic(() => import("@/components/maps/LiveMapWrapper"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full bg-[#0B111B] text-[#9CA3AF] flex items-center justify-center font-mono text-xs uppercase tracking-widest">Opening neighborhood map...</div>,
+});
+
+const issue = {
+  id: "B7X9C1",
+  location: "Ward 14, Shivajinagar",
+  problem: "Water/Sanitation Breach",
+  urgency: "Pending verification",
+  status: "8 confirmed",
+  aiSummary: "Active water leakage detected under pressure. Pooling indicates road-base erosion risk and possible sinkhole formation.",
+};
+
+const mapIssues = [
+  { id: issue.id, latitude: 18.5304, longitude: 73.8477, category: "Water Leakage", risk_level: "high", priority_score: 89, sla_risk: "Approaching" },
+  { id: "B7X9C1-D1", latitude: 18.5309, longitude: 73.8482, category: "Duplicate Report", risk_level: "medium", priority_score: 42, sla_risk: "Merged" },
+  { id: "B7X9C1-D2", latitude: 18.5299, longitude: 73.8472, category: "Duplicate Report", risk_level: "medium", priority_score: 38, sla_risk: "Merged" },
+];
+
+export default function CitizenIssuesPage() {
+  const router = useRouter();
+
+  return (
+    <div className="relative h-screen w-full bg-[#0B111B] text-[#E5E7EB] overflow-hidden font-mono">
+      <div className="absolute inset-0">
+        <LiveMapWrapper />
+      </div>
+
+      <FloatingSidebar
+        items={[
+          { icon: Home, label: "Home", href: "/" },
+          { icon: MapPin, label: "Neighborhood", href: "/citizen/dashboard" },
+          { icon: Plus, label: "Report Issue", href: "/citizen/report" },
+          { icon: CheckCircle2, label: "Verify Issues", href: "/citizen/issues" },
+        ]}
+      />
+
+      <FloatingControls
+        title="Citizen Workspace"
+        subtitle="Verification Mode"
+      />
+
+      <IssueDrawer isOpen={true} onClose={() => router.push("/citizen/dashboard")} issue={issue}>
+        {/* Custom content for Verification flow injected into IssueDrawer */}
+        <div className="space-y-6">
+          <div>
+             <p className="text-[10px] uppercase tracking-widest text-[#9CA3AF] mb-3">Evidence Photos</p>
+             <div className="grid grid-cols-2 gap-2">
+                <div className="h-28 border border-[#374151] bg-[#1F2937] flex items-center justify-center text-[10px] uppercase text-[#6B7280]">Primary</div>
+                <div className="h-28 border border-[#374151] bg-[#1F2937] flex items-center justify-center text-[10px] uppercase text-[#6B7280]">Merged</div>
+             </div>
+          </div>
+          <div>
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] uppercase tracking-widest text-[#9CA3AF]">Verification</p>
+              <span className="text-lg font-bold text-[#10B981]">89%</span>
             </div>
+            <div className="mt-3 h-1.5 w-full bg-[#1F2937]">
+              <div className="h-full bg-[#10B981]" style={{ width: "89%" }} />
+            </div>
+            <p className="mt-2 text-[10px] text-[#9CA3AF]">8 trusted citizens confirmed. 1 flagged.</p>
           </div>
         </div>
-        
-      </main>
+
+        {/* Override footer actions for Verification */}
+        <div className="grid grid-cols-2 gap-2 border-t border-[#374151] bg-[#111827] p-4 mt-auto">
+          <button className="flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#34D399] px-3 py-3 text-xs font-bold uppercase tracking-wider text-[#07111F] transition-colors">
+            <ShieldCheck className="h-4 w-4" /> Verify
+          </button>
+          <button className="flex items-center justify-center gap-2 border border-[#374151] hover:border-[#EF4444] hover:text-[#EF4444] px-3 py-3 text-xs font-bold uppercase tracking-wider text-[#D1D5DB] transition-colors">
+            <Flag className="h-4 w-4" /> Flag
+          </button>
+          <button className="col-span-2 flex items-center justify-center gap-2 border border-[#374151] hover:bg-[#1F2937] px-3 py-3 text-xs uppercase tracking-wider text-[#9CA3AF] hover:text-white transition-colors">
+            <MessageSquare className="h-4 w-4" /> Open Discussion
+          </button>
+        </div>
+      </IssueDrawer>
     </div>
   );
 }

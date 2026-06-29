@@ -66,10 +66,12 @@ def process_verification(db: Session, issue_id: str, verifier_id: str, vote_type
     # Update Issue verification score
     if vote_type == VerificationVote.valid:
         issue.verification_score += weight
+        issue.verified_by_count = (issue.verified_by_count or 0) + 1
     elif vote_type == VerificationVote.invalid:
         issue.verification_score -= weight
+        issue.rejected_by_count = (issue.rejected_by_count or 0) + 1
         
-    issue.verification_count += 1
+    issue.verification_count = (issue.verification_count or 0) + 1
     
     # Check threshold for VERIFIED transition
     if issue.verification_score >= issue.verification_threshold and issue.status != IssueStatus.verified:

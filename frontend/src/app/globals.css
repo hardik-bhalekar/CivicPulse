@@ -20,22 +20,23 @@
   --secondary: #486581;
   --accent: #C08457;
   --data-accent: #4F6D7A;
-  --success: #3A5A40;
-  --danger: #A63D40;
+  --success: #10B981;
+  --danger: #EF4444;
   --text-primary: #102A43;
   --text-secondary: #486581;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0B111B;
-    --surface: #111827;
+    /* Forcing Bloomberg/Palantir deep dark theme */
+    --background: #0A0F1A;
+    --surface: #0D1321;
     --primary: #111827;
     --secondary: #374151;
     --accent: #C08457;
     --data-accent: #4F6D7A;
-    --success: #3A5A40;
-    --danger: #A63D40;
+    --success: #10B981;
+    --danger: #EF4444;
     --text-primary: #E5E7EB;
     --text-secondary: #9CA3AF;
   }
@@ -46,4 +47,104 @@ body {
   color: var(--text-primary);
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar for dark operational panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #111827;
+}
+::-webkit-scrollbar-thumb {
+  background: #374151;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #4B5563;
+}
+
+/* Leaflet Overrides for Dark Theme */
+.leaflet-container {
+  background: #0A0F1A !important;
+  font-family: inherit !important;
+}
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: #0D1321 !important;
+  color: #E5E7EB !important;
+  border: 1px solid rgba(75, 85, 99, 0.4) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Animations */
+@keyframes pulse-critical {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); transform: scale(1); }
+}
+
+@keyframes pulse-high {
+  0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+  100% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+
+@keyframes pulse-medium {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+  100% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
+}
+
+@keyframes ripple-resolve {
+  0% { width: 0; height: 0; opacity: 0.8; }
+  100% { width: 40px; height: 40px; opacity: 0; }
+}
+
+.marker-critical {
+  background-color: #EF4444;
+  animation: pulse-critical 1.5s infinite;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+.marker-high {
+  background-color: #F59E0B;
+  animation: pulse-high 2s infinite;
+  border-radius: 50%;
+  border: 1px solid #fff;
+}
+.marker-medium {
+  background-color: #3B82F6;
+  animation: pulse-medium 2.5s infinite;
+  border-radius: 50%;
+}
+.marker-low {
+  background-color: #10B981;
+  border-radius: 50%;
+}
+.marker-resolve-ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid #22D3EE;
+  border-radius: 50%;
+  animation: ripple-resolve 2s infinite ease-out;
+}
+
+/* Auto-scroll feed animation */
+@keyframes ticker {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+.ticker-wrap {
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+}
+.ticker-content {
+  animation: ticker 15s linear infinite;
+}
+.ticker-wrap:hover .ticker-content {
+  animation-play-state: paused;
 }
